@@ -8,22 +8,21 @@ app.use(express.json());
 
 let clearedIncidents = [];
 
-// Local GDPR Processing Engine
 function processGDPR(rawLog) {
     let gdprStatus = "CLEARED";
     let complianceNotes = "Log verified stable. No PII detected.";
     
-    // 1. Convert to string and strip out newlines
+   
     let scrubbedLog = String(rawLog).replace(/[\r\n]+/g, " ");
 
-    // 2. Clear all structural and encoding permutations of the name Müller
+   
     scrubbedLog = scrubbedLog.replace(/Mller/g, "Müller");
     scrubbedLog = scrubbedLog.replace(/M\ufffdller/g, "Müller");
     scrubbedLog = scrubbedLog.replace(/Mü\s*ller/gi, "Müller");
     scrubbedLog = scrubbedLog.replace(/Mü ller/gi, "Müller");
     scrubbedLog = scrubbedLog.replace(/Mller/g, "Müller");
 
-    // 3. Scrub Email Addresses
+
     const emailRegex = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g;
     if (emailRegex.test(scrubbedLog)) {
         scrubbedLog = scrubbedLog.replace(emailRegex, "[REDACTED_EMAIL]");
@@ -31,7 +30,7 @@ function processGDPR(rawLog) {
         complianceNotes = "GDPR Alert: Sensitive user email scrubbed from stack trace.";
     }
 
-    // 4. Scrub IP Addresses
+
     const ipRegex = /\b\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}\b/g;
     if (ipRegex.test(scrubbedLog)) {
         scrubbedLog = scrubbedLog.replace(ipRegex, "[REDACTED_IP]");
@@ -39,7 +38,7 @@ function processGDPR(rawLog) {
         complianceNotes = "GDPR Alert: Network tracking variables isolated successfully.";
     }
 
-    // 5. Multi-Language Handling Check
+ 
     let translation = "Text received in English framework format.";
     if (scrubbedLog.toLowerCase().includes("fehler")) {
         translation = "Detected German phrasing 'Fehler'. Translated context: 'System Core Failure Event'.";
@@ -48,7 +47,6 @@ function processGDPR(rawLog) {
     return { scrubbedLog, gdprStatus, complianceNotes, translation };
 }
 
-// Single Gateway Receiver Endpoint
 app.post('/api/system-log-gateway', (req, res) => {
     const { service, errorLog } = req.body;
 
